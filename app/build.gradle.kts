@@ -1,5 +1,6 @@
 plugins {
     id("buildsrc.convention.kotlin-jvm")
+    alias(libs.plugins.kotlinPluginSerialization)
     application
     alias(libs.plugins.shadow)
 }
@@ -58,6 +59,7 @@ dependencies {
 
     // Tests
     testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinxCoroutinesTest)
 }
 
 tasks.shadowJar {

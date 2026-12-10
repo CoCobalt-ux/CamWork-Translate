@@ -10,6 +10,7 @@ import com.github.ahatem.qtranslate.core.settings.data.ActiveServiceManager
 import com.github.ahatem.qtranslate.core.shared.AppConstants
 import com.github.ahatem.qtranslate.api.plugin.ServiceRole
 import com.github.ahatem.qtranslate.core.shared.logging.LoggerFactory
+import com.github.ahatem.qtranslate.core.usage.UsageActivity
 import com.github.michaelbull.result.fold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -101,7 +102,8 @@ class DocumentTranslationException(
 /** Translates supported document formats through the currently selected translator plugin. */
 class DocumentTranslationUseCase(
     private val activeServiceManager: ActiveServiceManager,
-    loggerFactory: LoggerFactory
+    loggerFactory: LoggerFactory,
+    private val usageActivity: UsageActivity = UsageActivity.NONE
 ) {
     private val logger = loggerFactory.getLogger("DocumentTranslationUseCase")
 
@@ -622,6 +624,7 @@ class DocumentTranslationUseCase(
                         "${translator.name} returned ${response.translations.size} translations for ${texts.size} segments."
                     )
                 }
+                usageActivity.recordSuccessfulTranslation()
                 response.translations.map { it.translatedText }
             },
             failure = { throw DocumentTranslationException(it.message, it) }
@@ -638,7 +641,7 @@ class DocumentTranslationUseCase(
         } ?: throw DocumentTranslationException("Translation timed out while processing the document.")
 
         return result.fold(
-            success = { it.translatedText },
+            success = { usageActivity.recordSuccessfulTranslation(); it.translatedText },
             failure = { throw DocumentTranslationException(it.message, it) }
         )
     }

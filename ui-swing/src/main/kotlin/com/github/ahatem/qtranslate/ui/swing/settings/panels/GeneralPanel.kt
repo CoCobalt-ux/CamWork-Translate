@@ -20,6 +20,7 @@ class GeneralPanel(
 
     private lateinit var launchCheckbox:  JCheckBox
     private lateinit var updatesCheckbox: JCheckBox
+    private lateinit var usageCheckbox: JCheckBox
     private lateinit var historyCheckbox: JCheckBox
     private lateinit var clearCheckbox:   JCheckBox
     private val startupUnavailable = SystemStartupRegistration.availabilityFailure()
@@ -49,6 +50,14 @@ class GeneralPanel(
             onChange = { enabled -> applyDraft(store) { it.copy(autoCheckForUpdates = enabled) } }
         )
 
+        addSeparator(localizationManager.getString("settings_general.usage_group"))
+        usageCheckbox = addCheckbox(
+            text = localizationManager.getString("settings_general.share_anonymous_usage"),
+            selected = false,
+            onChange = { enabled -> applyDraft(store) { it.copy(shareAnonymousUsage = enabled) } }
+        )
+        addHint(localizationManager.getString("settings_general.anonymous_usage_hint"))
+
         // ── History
         addSeparator(localizationManager.getString("settings_general.history_group"))
 
@@ -77,6 +86,7 @@ class GeneralPanel(
             launchCheckbox.isSelected  = startupUnavailable == null && c.launchOnSystemStartup
             updatesCheckbox.isSelected = AppConstants.APP_UPDATES_AVAILABLE && c.autoCheckForUpdates
             updatesCheckbox.isEnabled = AppConstants.APP_UPDATES_AVAILABLE
+            usageCheckbox.isSelected = c.shareAnonymousUsage
             historyCheckbox.isSelected = c.isHistoryEnabled
             clearCheckbox.isSelected   = c.clearHistoryOnExit
             clearCheckbox.isEnabled    = c.isHistoryEnabled

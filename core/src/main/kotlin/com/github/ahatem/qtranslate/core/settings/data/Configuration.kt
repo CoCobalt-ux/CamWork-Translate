@@ -304,6 +304,7 @@ data class Configuration(
     val launchOnSystemStartup: Boolean = false,
     val launchOnSystemStartupLauncherPath: String? = null,
     val autoCheckForUpdates: Boolean = false,
+    val shareAnonymousUsage: Boolean = true,
     val isGlobalHotkeysEnabled: Boolean = true,
     val isShiftTapTranslateEnabled: Boolean = true,
     /** Режим короткого Shift; отдельный enum позволяет менять сценарий без переназначения клавиш. */

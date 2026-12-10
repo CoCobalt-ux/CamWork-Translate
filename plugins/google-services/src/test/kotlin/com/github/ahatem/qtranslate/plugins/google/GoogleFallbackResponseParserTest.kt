@@ -1,10 +1,51 @@
 package com.github.ahatem.qtranslate.plugins.google
 
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class GoogleFallbackResponseParserTest {
+    @Test
+    fun `разделители исходных предложений сохраняются а слитный CJK текст не получает пробелов`() {
+        fun response(original: String, sentences: List<Pair<String, String>>): String {
+            val variants = buildJsonArray {
+                sentences.forEach { (source, translated) ->
+                    add(buildJsonArray {
+                        add(translated)
+                        repeat(5) { add(JsonNull) }
+                        add(source)
+                    })
+                }
+            }
+            val group = buildJsonArray { repeat(5) { add(JsonNull) }; add(variants) }
+            val result = buildJsonArray {
+                add(buildJsonArray { add(group) })
+                repeat(3) { add(JsonNull) }
+                add(buildJsonArray { add(original) })
+            }
+            val payload = buildJsonArray { add(JsonNull); add(result) }
+            return buildJsonArray {
+                add(buildJsonArray { add("wrb.fr"); add("MkEWBc"); add(payload.toString()) })
+            }.toString()
+        }
+        assertEquals(
+            "Hello.\n\nSee you.",
+            parseBatchExecuteTranslationResponse(response(
+                "Привет.\n\nДо встречи.", listOf("Привет." to "Hello.", "До встречи." to "See you.")
+            ))?.translatedText
+        )
+        assertEquals(
+            "你好。再见。",
+            parseBatchExecuteTranslationResponse(response(
+                "こんにちは。さようなら。", listOf("こんにちは。" to "你好。", "さようなら。" to "再见。")
+            ))?.translatedText
+        )
+    }
+
 
     @Test
     fun `современный плоский ответ Google разбирается`() {
@@ -99,11 +140,11 @@ class GoogleFallbackResponseParserTest {
         val result = parseBatchExecuteTranslationResponse(response)
 
         assertEquals(
-            "Hello, how are you doing today?" +
-                "I'm very glad to see you here again." +
-                "You won't believe what happened this morning!" +
-                "I need to tell you something important." +
-                "I hope you are doing well and in a great mood." +
+            "Hello, how are you doing today? " +
+                "I'm very glad to see you here again. " +
+                "You won't believe what happened this morning! " +
+                "I need to tell you something important. " +
+                "I hope you are doing well and in a great mood. " +
                 "Let's talk longer if you have time.",
             result?.translatedText
         )

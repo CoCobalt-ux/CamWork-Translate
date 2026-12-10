@@ -1,5 +1,10 @@
 package com.github.ahatem.qtranslate.app
 
+import com.github.ahatem.qtranslate.app.usage.AppsScriptUsageSender
+import com.github.ahatem.qtranslate.app.usage.UsageActivityReporter
+import com.github.ahatem.qtranslate.app.usage.UsageActivityStateStore
+import com.github.ahatem.qtranslate.core.usage.UsageActivity
+
 import com.github.ahatem.qtranslate.core.history.HistoryRepository
 import com.github.ahatem.qtranslate.core.localization.LanguageTomlParser
 import com.github.ahatem.qtranslate.core.localization.LocalizationManager
@@ -252,6 +257,18 @@ suspend fun buildDependencies(
 
     val translateStringUseCase = TranslateStringUseCase(activeServiceManager)
 
+    val usageActivity = if (AppConstants.USAGE_REPORT_URL.isNotBlank()) {
+        val sender = AppsScriptUsageSender(httpClient, AppConstants.USAGE_REPORT_URL)
+        UsageActivityReporter(
+            scope = appScope,
+            settings = configState,
+            store = UsageActivityStateStore(File(appData, "datastore/anonymous-usage.json").toPath()),
+            sender = sender::invoke,
+            appVersion = AppConstants.APP_VERSION,
+            onFailure = loggerFactory.getLogger("UsageActivity").let { logger -> logger::warn }
+        )
+    } else UsageActivity.NONE
+
     val translateUseCase = TranslateTextUseCase(
         scope                = appScope,
         settingsState        = configState,
@@ -259,7 +276,8 @@ suspend fun buildDependencies(
         historyRepository    = historyRepo,
         summarizeUseCase     = summarizeUseCase,
         rewriteUseCase       = rewriteUseCase,
-        loggerFactory        = loggerFactory
+        loggerFactory        = loggerFactory,
+        usageActivity        = usageActivity
     )
 
     val lookupWordUseCase = LookupWordUseCase(
@@ -299,13 +317,13 @@ suspend fun buildDependencies(
         translateTextUseCase       = translateUseCase,
         swapLanguagesUseCase       = SwapLanguagesUseCase(),
         ocrAndTranslateUseCase     = OcrAndTranslateUseCase(activeServiceManager, loggerFactory),
-        translateImageUseCase      = TranslateImageUseCase(activeServiceManager, loggerFactory),
+        translateImageUseCase      = TranslateImageUseCase(activeServiceManager, loggerFactory, usageActivity),
         summarizeUseCase           = summarizeUseCase,
         rewriteUseCase             = rewriteUseCase,
         lookupWordUseCase          = lookupWordUseCase,
         searchImagesUseCase        = searchImagesUseCase,
         fetchInlineDefinitionUseCase = fetchInlineDefinitionUseCase,
-        documentTranslationUseCase = DocumentTranslationUseCase(activeServiceManager, loggerFactory)
+        documentTranslationUseCase = DocumentTranslationUseCase(activeServiceManager, loggerFactory, usageActivity)
     )
 
     return AppDependencies(

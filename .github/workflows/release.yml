@@ -112,6 +112,15 @@ jobs:
           }
           Write-Host "APP_VERSION $actual matches tag $expected."
 
+      - name: Проверка адреса счётчика активности
+        shell: pwsh
+        run: |
+          $constants = 'core/src/main/kotlin/com/github/ahatem/qtranslate/core/shared/AppConstants.kt'
+          $endpoint = Select-String -LiteralPath $constants -Pattern 'const val USAGE_REPORT_URL = "(https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec)"'
+          if (-not $endpoint) {
+            throw 'Перед публикацией настройте Apps Script и заполните USAGE_REPORT_URL. Пустой счётчик не должен попасть в релиз.'
+          }
+
       - name: Build portable Windows app image
         shell: pwsh
         run: ./scripts/build-windows-release.ps1 -Version "${{ steps.version.outputs.version }}" -JavaHome $env:JAVA_HOME

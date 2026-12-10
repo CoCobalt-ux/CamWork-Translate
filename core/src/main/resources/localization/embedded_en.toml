@@ -244,6 +244,9 @@ popups = "Popups"
 # ===================================================================
 
 [settings_general]
+usage_group = "Usage statistics"
+share_anonymous_usage = "Send anonymous usage statistics"
+anonymous_usage_hint = "Once a day after a successful translation: a random installation ID, date and app version. Translation text and clipboard contents are excluded. You can disable this at any time."
 startup_updates_group = "Startup & Updates"
 launch_on_startup = "Launch on system startup"
 auto_check_updates = "Automatically check for updates"

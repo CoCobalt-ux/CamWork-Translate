@@ -28,6 +28,13 @@ try {
         throw "В Windows ZIP отсутствует launcher: $launcher"
     }
 
+    $launcherConfig = Get-Content -LiteralPath (Join-Path $appRoot 'app/CamWork Translate.cfg') -Raw
+    foreach ($option in @('-Xms32m', '-Xmx768m', '-XX:+UseSerialGC')) {
+        if ($launcherConfig -notmatch [regex]::Escape("java-options=$option")) {
+            throw "В Windows launcher отсутствует ограничение памяти: $option"
+        }
+    }
+
     $smokeOption = '-Dcamwork.packagedSmokeTest=true'
     $env:JAVA_TOOL_OPTIONS = if ([string]::IsNullOrWhiteSpace($previousJavaToolOptions)) {
         $smokeOption
