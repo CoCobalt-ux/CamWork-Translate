@@ -25,6 +25,7 @@ internal suspend fun runPackagedSmokeTest() {
     )
     val configuration = settingsRepository.loadInitialConfiguration().copy(
         autoCheckForUpdates = false,
+        shareAnonymousUsage = false,
         isHistoryEnabled = false
     )
     val dependencies = buildDependencies(

@@ -15,8 +15,12 @@ internal fun currentSystemClipboardGeneration(): Long? {
 
     return runCatching {
         ClipboardSequenceUser32.INSTANCE.GetClipboardSequenceNumber().toLong() and UNSIGNED_INT_MASK
-    }.getOrNull()?.takeIf { it != 0L }
+    }.getOrNull()
 }
+
+/** После входа в Windows допустим исходный ноль; нулевое чтение не подтверждает копирование. */
+internal fun clipboardGenerationChanged(previous: Long?, current: Long?): Boolean =
+    current != null && current != 0L && current != previous
 
 internal fun nextClipboardGeneration(generation: Long?): Long? =
     generation?.let { (it + 1L) and UNSIGNED_INT_MASK }

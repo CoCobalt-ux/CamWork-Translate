@@ -18,6 +18,37 @@ import kotlin.test.assertIs
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClipboardSelectionCaptureTest {
     @Test
+    fun `первое копирование после входа в Windows работает с нулевым исходным поколением`() = runTest {
+        val clipboard = TestClipboard()
+        clipboard.write("буфер до входа")
+        var generation = 0L
+        val capture = ClipboardSelectionCapture(clipboard, simulateCopy = {
+            clipboard.write("свежее выделение")
+            generation = 1L
+            true
+        }, generation = { generation })
+
+        val captured = assertIs<SelectionCaptureResult.Captured>(capture.read())
+        assertEquals("свежее выделение", captured.snapshot.text)
+        assertEquals("буфер до входа", clipboard.text())
+    }
+
+    @Test
+    fun `падение номера буфера до нуля не выдаёт старый текст за новое копирование`() = runTest {
+        val clipboard = TestClipboard()
+        clipboard.write("устаревший текст")
+        var generation = 7L
+        val capture = ClipboardSelectionCapture(clipboard, simulateCopy = {
+            generation = 0L
+            true
+        }, generation = { generation })
+
+        val result = assertIs<SelectionCaptureResult.Failed>(capture.read())
+        assertEquals(SelectionCaptureFailure.COPY_UNCONFIRMED, result.reason)
+        assertEquals("устаревший текст", clipboard.text())
+    }
+
+    @Test
     fun `медленное копирование захватывается одной командой с первой попытки`() = runTest {
         val clipboard = TestClipboard()
         clipboard.write("старый буфер")

@@ -31,7 +31,7 @@ fun main(args: Array<String>) = runBlocking {
         Json { ignoreUnknownKeys = true; isLenient = true },
         loggerFactory.getLogger("SmokeSettings")
     )
-    val configuration = Configuration.DEFAULT.copy(autoCheckForUpdates = false)
+    val configuration = Configuration.DEFAULT.copy(autoCheckForUpdates = false, shareAnonymousUsage = false)
     settingsRepository.updateConfiguration(configuration)
     // Этот тест намеренно упражняет каждый bundled plugin, включая отключённые в продукте.
     settingsRepository.saveDisabledPluginIds(emptySet())

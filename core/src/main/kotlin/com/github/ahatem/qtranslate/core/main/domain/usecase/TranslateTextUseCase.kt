@@ -17,6 +17,7 @@ import com.github.ahatem.qtranslate.core.shared.AppConstants
 import com.github.ahatem.qtranslate.core.shared.StatusCode
 import com.github.ahatem.qtranslate.core.shared.logging.LoggerFactory
 import com.github.ahatem.qtranslate.core.shared.util.shortSummary
+import com.github.ahatem.qtranslate.core.usage.UsageActivity
 import com.github.michaelbull.result.fold
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,8 @@ class TranslateTextUseCase(
     private val historyRepository: HistoryRepository,
     private val summarizeUseCase: SummarizeUseCase,
     private val rewriteUseCase: RewriteUseCase,
-    loggerFactory: LoggerFactory
+    loggerFactory: LoggerFactory,
+    private val usageActivity: UsageActivity = UsageActivity.NONE
 ) {
     private val logger = loggerFactory.getLogger("TranslateTextUseCase")
     private val translatorFailover = TranslatorFailover(activeServiceManager, logger::warn)
@@ -172,6 +174,7 @@ class TranslateTextUseCase(
                             )
                         }
                         onStatusUpdate(StatusCode.TranslationComplete, NotificationType.SUCCESS, true)
+                        usageActivity.recordSuccessfulTranslation()
                         val historyId = if (keepsHistory && withContext(NonCancellable) {
                             historyRepository.append(snapshot, historyGeneration)
                         }) snapshot.id else null

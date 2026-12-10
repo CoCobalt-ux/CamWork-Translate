@@ -65,7 +65,7 @@ internal class ClipboardSelectionCapture(
                         continue
                     }
                     val changed = if (marker == null) {
-                        updatedGeneration != null && updatedGeneration != snapshot.generation
+                        clipboardGenerationChanged(snapshot.generation, updatedGeneration)
                     } else {
                         text != null && text != marker
                     }

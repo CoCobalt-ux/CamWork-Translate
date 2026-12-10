@@ -94,13 +94,18 @@ internal fun parseBatchExecuteTranslationResponse(response: String): GoogleFallb
         val translatedSegments = sentenceGroups.flatMap { group ->
             val variants = (group as? JsonArray)?.getOrNull(5) as? JsonArray
                 ?: return@flatMap listOf(null)
-            variants.map { variant -> (variant as? JsonArray)?.stringAt(0) }
+            variants.map { variant ->
+                val fields = variant as? JsonArray
+                fields?.stringAt(0)?.let { SentenceTranslation(it, fields.stringAt(6)) }
+            }
         }
         // Сегмент без ожидаемой формы не должен молча выпадать из результата — длинный текст
         // тогда возвращался бы обрезанным без единой ошибки. Провал парсинга целиком безопасно
         // переводит запрос на следующего провайдера.
         if (translatedSegments.any { it == null }) return@runCatching null
-        val translatedText = translatedSegments.joinToString("").trim().takeIf(String::isNotEmpty)
+        val originalText = (result.getOrNull(4) as? JsonArray)?.stringAt(0)
+        val translatedText = joinSentenceTranslations(translatedSegments.filterNotNull(), originalText)
+            .trim().takeIf(String::isNotEmpty)
             ?: return@runCatching null
 
         val detectedLanguage = result.stringAt(3)
@@ -115,3 +120,24 @@ private fun JsonArray.asArrays(): Sequence<JsonArray> =
 
 private fun JsonArray.stringAt(index: Int): String? =
     (getOrNull(index) as? JsonPrimitive)?.contentOrNull
+
+private data class SentenceTranslation(val text: String, val source: String?)
+
+/** В RPC предложения приходят без разделителей. Восстанавливаем пробелы из исходных границ. */
+private fun joinSentenceTranslations(segments: List<SentenceTranslation>, original: String?): String =
+    buildString {
+        var sourceEnd = 0
+        segments.forEach { segment ->
+            val source = segment.source?.takeIf(String::isNotEmpty)
+            val sourceStart = if (source != null) original?.indexOf(source, sourceEnd) ?: -1 else -1
+            if (isNotEmpty() && sourceStart >= sourceEnd && original != null) {
+                val separator = original.substring(sourceEnd, sourceStart)
+                if (separator.isNotEmpty() && separator.all(Char::isWhitespace) &&
+                    !last().isWhitespace() && segment.text.firstOrNull()?.isWhitespace() != true) {
+                    append(separator)
+                }
+            }
+            append(segment.text)
+            if (sourceStart >= 0 && source != null) sourceEnd = sourceStart + source.length
+        }
+    }

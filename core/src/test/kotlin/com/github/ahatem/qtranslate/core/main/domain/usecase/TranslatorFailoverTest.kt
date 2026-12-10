@@ -141,8 +141,29 @@ class TranslatorFailoverTest {
 
         assertEquals("deepl", execution.translatorId)
         assertEquals("Готовый перевод", execution.result.success().translatedText)
-        assertEquals(7_000L, testScheduler.currentTime)
+        assertEquals(8_500L, testScheduler.currentTime)
         assertEquals(listOf(1, 1, 1), listOf(google.calls, bing.calls, deepL.calls))
+    }
+
+    @Test
+    fun `резервный endpoint Google успевает завершиться в интерактивном переводе`() = runTest {
+        val google = FakeTranslator(
+            key = TranslatorFailover.GOOGLE_TRANSLATOR_KEY,
+            result = Ok(TranslationResponse("Готовый Google")),
+            delayMillis = 3_600
+        )
+        val bing = FakeTranslator(
+            key = TranslatorFailover.BING_TRANSLATOR_KEY,
+            result = Ok(TranslationResponse("Резервный Bing"))
+        )
+        val manager = manager(google, bing)
+        val execution = TranslatorFailover(manager, monotonicMillis = { testScheduler.currentTime }).translate(
+            manager.getActive<Translator>(ServiceRole.TRANSLATOR)!!,
+            request(), interactive = true
+        )
+        assertEquals("Готовый Google", execution.result.success().translatedText)
+        assertEquals(0, bing.calls)
+        assertEquals(3_600L, testScheduler.currentTime)
     }
 
     @Test

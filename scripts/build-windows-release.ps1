@@ -215,7 +215,10 @@ $jpackageArguments = @(
     '--icon', $iconPath,
     '--runtime-image', $runtimeDirectory,
     '--dest', $outputDirectory,
-    '--java-options', '-Dfile.encoding=UTF-8'
+    '--java-options', '-Dfile.encoding=UTF-8',
+    '--java-options', '-Xms32m',
+    '--java-options', '-Xmx768m',
+    '--java-options', '-XX:+UseSerialGC'
 )
 Invoke-NativeCommand -Executable $jpackage -Arguments $jpackageArguments
 

@@ -1,5 +1,7 @@
 package com.github.ahatem.qtranslate.core.main.domain.usecase
 
+import com.github.ahatem.qtranslate.core.usage.UsageActivity
+
 import com.github.ahatem.qtranslate.api.core.Logger
 import com.github.ahatem.qtranslate.api.language.LanguageCode
 import com.github.ahatem.qtranslate.api.ocr.ImageData
@@ -47,7 +49,8 @@ sealed interface ImageTranslationRunResult {
 /** Одноразовый перевод текста прямо в координатах снимка, независимый от LIVE и истории. */
 class TranslateImageUseCase(
     private val activeServiceManager: ActiveServiceManager,
-    loggerFactory: LoggerFactory
+    loggerFactory: LoggerFactory,
+    private val usageActivity: UsageActivity = UsageActivity.NONE
 ) {
     private val logger: Logger = loggerFactory.getLogger("TranslateImageUseCase")
     private val failover = TranslatorFailover(activeServiceManager, logger::warn)
@@ -138,6 +141,7 @@ class TranslateImageUseCase(
                 ImageTranslationFailureKind.TRANSLATOR_UNAVAILABLE
             )
         }
+        usageActivity.recordSuccessfulTranslation()
         return ImageTranslationRunResult.Success(
             regions = successful.map(TranslatedRegionResult::region),
             failedRegions = regions.size - successful.size,

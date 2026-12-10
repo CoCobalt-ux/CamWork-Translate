@@ -62,7 +62,7 @@ internal class TranslatorFailover(
                     Err(ServiceError.TimeoutError("Общий deadline перевода исчерпан."))
                 )
             }
-            val desiredTimeoutMillis = if (shortInteractive) INTERACTIVE_ATTEMPT_TIMEOUT_MS
+            val desiredTimeoutMillis = if (shortInteractive) interactiveTimeoutMillis(candidate.service.key)
                 else timeoutMillis(candidate.service.key, request.text.length) ?: remainingMillis
             val attemptTimeoutMillis = allocateAttemptTimeout(
                 desiredTimeoutMillis = desiredTimeoutMillis,
@@ -143,7 +143,7 @@ internal class TranslatorFailover(
         if (laterCandidates.isEmpty()) return minOf(desiredTimeoutMillis, remainingMillis).coerceAtLeast(1L)
 
         val desiredReserve = laterCandidates.sumOf { candidate ->
-            val attempt = if (shortInteractive) INTERACTIVE_ATTEMPT_TIMEOUT_MS else minimumAttemptMillis(candidate.service.key)
+            val attempt = if (shortInteractive) interactiveTimeoutMillis(candidate.service.key) else minimumAttemptMillis(candidate.service.key)
             attempt + DEADLINE_HANDOFF_GUARD_MS
         }
         val reserve = desiredReserve.coerceAtMost((remainingMillis - 1L).coerceAtLeast(0L))
@@ -156,6 +156,11 @@ internal class TranslatorFailover(
         DEEPL_TRANSLATOR_KEY -> DEEPL_BASE_TIMEOUT_MS
         else -> CUSTOM_PROVIDER_MINIMUM_CHANCE_MS
     }
+
+    // Внутренняя цепочка Google имеет бюджет 4 с. Внешние 3 с отменяли исправный резервный
+    // endpoint до получения ответа; оставляем ему весь бюджет и запас на передачу результата.
+    private fun interactiveTimeoutMillis(serviceKey: String): Long =
+        if (serviceKey == GOOGLE_TRANSLATOR_KEY) GOOGLE_INTERACTIVE_TIMEOUT_MS else INTERACTIVE_ATTEMPT_TIMEOUT_MS
 
     private fun timeoutMillis(serviceKey: String, textLength: Int): Long? = when (serviceKey) {
         GOOGLE_TRANSLATOR_KEY -> scaledTimeout(
@@ -220,6 +225,7 @@ internal class TranslatorFailover(
         internal const val CUSTOM_PROVIDER_MINIMUM_CHANCE_MS = 5_000L
         internal const val INTERACTIVE_MAX_CHARACTERS = 800
         internal const val INTERACTIVE_ATTEMPT_TIMEOUT_MS = 3_000L
+        internal const val GOOGLE_INTERACTIVE_TIMEOUT_MS = 4_500L
 
         private val PROVIDER_ORDER = listOf(
             GOOGLE_TRANSLATOR_KEY,
