@@ -5,6 +5,7 @@
 фирменные темы и переносимая Windows-сборка со встроенной Java.
 
 - [Краткое руководство CamWork](README_CAMWORK.md)
+- [Счётчик активности: где смотреть статистику и как он настроен](analytics/apps-script/README.md)
 - [Сайт CamWork](https://camwork.club)
 - [Происхождение кода и лицензии](NOTICE)
 - [Права CamWork на доработки и полная атрибуция](docs/LEGAL_ATTRIBUTION.md)
